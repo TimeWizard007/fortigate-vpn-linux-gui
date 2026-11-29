@@ -28,10 +28,17 @@ ALLOWED_BACKENDS = frozenset({BACKEND_OPENFORTIVPN, BACKEND_IPSEC})
 
 CAPABILITY_IPSEC_IKEV1_PSK_XAUTH = "ipsec_ikev1_psk_xauth"
 CAPABILITY_IPSEC_IKEV2_EAP = "ipsec_ikev2_eap"
+CAPABILITY_SSL_RESOLVED_DNS = "ssl_resolved_dns"
 HELPER_CAPABILITIES: tuple[str, ...] = (
     CAPABILITY_IPSEC_IKEV1_PSK_XAUTH,
     CAPABILITY_IPSEC_IKEV2_EAP,
+    CAPABILITY_SSL_RESOLVED_DNS,
 )
+
+SSL_DNS_MODE_LEGACY = "legacy"
+SSL_DNS_MODE_SPLIT = "split"
+SSL_DNS_MODES = frozenset({SSL_DNS_MODE_LEGACY, SSL_DNS_MODE_SPLIT})
+ALLOWED_DNS_KEYS = frozenset({"mode", "local_domains"})
 
 ALLOWED_OPERATIONS = frozenset({"hello", "connect", "disconnect", "status", "credentials"})
 ALLOWED_AUTH_MODES = frozenset({"saml", "standard"})
@@ -45,6 +52,7 @@ ALLOWED_REQUEST_KEYS = frozenset(
         "trusted_certificate_fingerprint",
         "backend",
         "ipsec",
+        "dns",
     }
 )
 ALLOWED_CREDENTIAL_KEYS = frozenset({"id", "operation", "psk", "username", "password"})
@@ -98,6 +106,20 @@ class HelperEventKind(Enum):
 
 
 @dataclass(frozen=True)
+class SslDnsSettings:
+    """Optional SSL DNS overlay. Omitted or legacy keeps OpenFortiVPN DNS."""
+
+    mode: str = SSL_DNS_MODE_LEGACY
+    local_domains: tuple[str, ...] = ()
+
+    def is_split(self) -> bool:
+        return self.mode == SSL_DNS_MODE_SPLIT
+
+    def to_json(self) -> dict[str, object]:
+        return {"mode": self.mode, "local_domains": list(self.local_domains)}
+
+
+@dataclass(frozen=True)
 class ConnectRequest:
     """Validated connect parameters. No executable, command, or secrets."""
 
@@ -108,6 +130,7 @@ class ConnectRequest:
     request_id: str | None = None
     backend: str = BACKEND_OPENFORTIVPN
     ipsec: dict[str, object] | None = None
+    dns: SslDnsSettings | None = None
 
 
 @dataclass(frozen=True)

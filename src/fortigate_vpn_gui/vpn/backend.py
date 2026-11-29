@@ -15,6 +15,7 @@ from fortigate_vpn_gui.helper.executables import resolve_approved_executable
 from fortigate_vpn_gui.helper.protocol import (
     BACKEND_IPSEC,
     BACKEND_OPENFORTIVPN,
+    CAPABILITY_SSL_RESOLVED_DNS,
     CertificateInfo,
     ConnectRequest,
     HelperError,
@@ -131,7 +132,7 @@ _HELPER_VERSION_MESSAGE = (
     "checkout run: sudo ./scripts/install-dev-helper.sh"
 )
 _HELPER_CAPABILITY_MESSAGE = (
-    "The installed privileged helper does not support this IPsec combination. "
+    "The installed privileged helper does not support this connection. "
     "From this checkout run: sudo ./scripts/install-dev-helper.sh"
 )
 _HELPER_STARTUP_MESSAGE = (
@@ -401,6 +402,8 @@ class VpnBackend:
         needed = frozenset()
         if profile.is_ipsec() and profile.ipsec is not None:
             needed = profile.ipsec.required_helper_capabilities()
+        elif profile.uses_ssl_split_dns():
+            needed = frozenset({CAPABILITY_SSL_RESOLVED_DNS})
         if not self._probe_helper(required_capabilities=needed):
             return
 
@@ -420,6 +423,7 @@ class VpnBackend:
                     auth_mode="saml" if profile.use_sso else "standard",
                     trusted_certificate_fingerprint=profile.trusted_cert_sha256,
                     backend=BACKEND_OPENFORTIVPN,
+                    dns=profile.ssl_dns_payload(),
                 )
         except HelperError as exc:
             self._log.append("vpn", f"Rejected connect request: {exc.message}")
@@ -456,7 +460,7 @@ class VpnBackend:
         if required_capabilities and not helper_has_capabilities(
             probe.capabilities, required_capabilities
         ):
-            self._log.append("vpn", "Privileged helper lacks required IPsec capabilities.")
+            self._log.append("vpn", "Privileged helper lacks required capabilities.")
             self._fail_without_process(
                 VpnErrorCode.HELPER_CAPABILITY_MISMATCH, _HELPER_CAPABILITY_MESSAGE
             )
@@ -1931,6 +1935,7 @@ _CODE_MAP = {
     "IPSEC_NEGOTIATION_FAILED": VpnErrorCode.IPSEC_NEGOTIATION_FAILED,
     "UNSUPPORTED_IPSEC": VpnErrorCode.IPSEC_UNSUPPORTED,
     "INVALID_CREDENTIALS": VpnErrorCode.IPSEC_CREDENTIALS_REQUIRED,
+    "SSL_DNS_FAILED": VpnErrorCode.DNS_FAILED,
 }
 
 

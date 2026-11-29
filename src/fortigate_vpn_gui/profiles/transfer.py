@@ -42,6 +42,8 @@ EXPORT_PROFILE_KEYS = (
     "use_sso",
     "vpn_type",
     "trusted_cert_sha256",
+    "ssl_dns_mode",
+    "ssl_local_dns_domains",
 )
 
 # Keys that must never appear in an import document (secrets or injection).
@@ -110,6 +112,9 @@ def export_profile_document(profile: ConnectionProfile) -> dict[str, object]:
         "vpn_type": profile.vpn_type,
         "trusted_cert_sha256": profile.trusted_cert_sha256,
     }
+    if profile.is_ssl():
+        record["ssl_dns_mode"] = profile.ssl_dns_mode
+        record["ssl_local_dns_domains"] = list(profile.ssl_local_dns_domains)
     if profile.is_ipsec():
         settings = profile.ipsec_payload() or {}
         record["ipsec"] = {key: settings[key] for key in IPSEC_STORED_FIELDS if key in settings}
@@ -184,6 +189,8 @@ def parse_exported_profile(payload: object) -> dict[str, object]:
             trusted_cert_sha256=raw.get("trusted_cert_sha256"),
             vpn_type=vpn_type,
             ipsec=ipsec_value,
+            ssl_dns_mode=raw.get("ssl_dns_mode", "legacy"),
+            ssl_local_dns_domains=raw.get("ssl_local_dns_domains", ()),
         )
     except ProfileValidationError as exc:
         raise ProfileTransferError("; ".join(exc.errors)) from exc
@@ -198,6 +205,8 @@ def parse_exported_profile(payload: object) -> dict[str, object]:
         "trusted_cert_sha256": preview.trusted_cert_sha256,
         "vpn_type": preview.vpn_type,
         "ipsec": preview.ipsec_payload(),
+        "ssl_dns_mode": preview.ssl_dns_mode,
+        "ssl_local_dns_domains": list(preview.ssl_local_dns_domains),
     }
 
 

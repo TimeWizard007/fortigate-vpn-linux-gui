@@ -1,3 +1,13 @@
+fortigate-vpn-linux-gui (1.6.1-1) noble; urgency=medium
+
+  * SSL VPN Split DNS via systemd-resolved, opt-in per profile. Existing
+    profiles keep OpenFortiVPN Legacy DNS until Split DNS is enabled.
+  * Helper capability ssl_resolved_dns; protocol_version remains 1;
+    helper capability version remains 0.9.0.
+  * Application version 1.6.1. Debian package 1.6.1-1.
+
+ -- TimeWizard007 <mwi@mwatkowski.eu>  Sun, 29 Nov 2026 16:54:00 +0100
+
 fortigate-vpn-linux-gui (1.6.0-1) noble; urgency=medium
 
   * Feature-complete release: encrypted Backup/Restore of profiles and

@@ -560,7 +560,7 @@ def _error_title(code: VpnErrorCode | None) -> str:
         VpnErrorCode.PRIVILEGE_DENIED: "Authorization denied",
         VpnErrorCode.HELPER_NOT_AVAILABLE: "Privileged helper missing",
         VpnErrorCode.HELPER_VERSION_MISMATCH: "Helper version mismatch",
-        VpnErrorCode.HELPER_CAPABILITY_MISMATCH: "Helper cannot start this IPsec combination",
+        VpnErrorCode.HELPER_CAPABILITY_MISMATCH: "Helper cannot start this connection",
         VpnErrorCode.HELPER_STARTUP_FAILED: "Privileged helper failed to start",
         VpnErrorCode.POLKIT_UNAVAILABLE: "polkit unavailable",
         VpnErrorCode.CERTIFICATE_UNTRUSTED: "Gateway certificate",

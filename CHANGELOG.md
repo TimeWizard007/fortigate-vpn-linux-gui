@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-11-29
+
+Application **1.6.1**, Debian **1.6.1-1**. Production blocker: SSL VPN Split DNS.
+
+Existing SSL profiles keep OpenFortiVPN Legacy DNS until Split DNS is enabled
+on the profile. Helper capability version remains **0.9.0**; JSON-lines
+`protocol_version` remains **1**. IPsec DNS behaviour is unchanged.
+
+### Added
+
+- Opt-in SSL VPN Split DNS through systemd-resolved (`resolvectl` on the detected PPP link)
+- Per-profile local DNS domains; remaining names use FortiGate VPN DNS
+- Helper capability `ssl_resolved_dns` (additive; GUI sends `dns` only when advertised)
+- Legacy DNS rollback on the SSL profile (OpenFortiVPN continues to manage DNS)
+
+### Fixed
+
+- SSL VPN no longer has to prepend FortiGate nameservers onto `/etc/resolv.conf` when Split DNS is enabled
+- Split DNS apply failure disconnects the tunnel instead of leaking queries to the LAN resolver
+- DNS servers that are not routed via the VPN interface (including public resolvers such as 8.8.8.8) are not installed on the VPN link
+
+### Changed
+
+- Application version is 1.6.1; helper capability version remains 0.9.0; JSON-lines `protocol_version` remains 1; Debian package is 1.6.1-1
+
+### Verified
+
+- Packaged 1.6.1-1 on Ubuntu 24.04: SSL SAML/SSO Legacy DNS connect, split-tunnel routing, and resolver restore after disconnect
+- Same SSL profile with opt-in Split DNS and a LAN routing domain: PPP `resolvectl` overlay (`~.`), stub `/etc/resolv.conf` unchanged as nameserver 127.0.0.53, FortiGate DNS used only when routed via the VPN interface, LAN-domain HTTPS without `--resolve`/`-k`
+- Disconnect restores systemd-resolved; reconnect keeps simultaneous VPN-name and LAN-domain resolution
+- IPsec profiles were not modified. Hostnames, gateways, and private addresses from the live network are not published
+
 ## [1.6.0] - 2026-10-04
 
 Application **1.6.0**, Debian **1.6.0-1**. Tagged, published, and production-verified.
@@ -468,7 +500,8 @@ Application **1.5.0**, Debian **1.5.0-1**. Tagged, published, and production-ver
 - Clear missing-dependency dialog with a copyable Ubuntu install command.
 - Documentation of Ubuntu runtime prerequisites (`python3.x-venv`, `libxcb-cursor0`).
 
-[Unreleased]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.3.0...v1.4.0

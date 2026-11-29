@@ -63,6 +63,17 @@ from fortigate_vpn_gui.helper.protocol import (
     HelperEvent,
     HelperEventKind,
     HelperProtocolError,
+    SslDnsSettings,
+)
+from fortigate_vpn_gui.helper.ssl_dns import (
+    LIVE_SSL_DNS_STATE,
+    LIVE_SSL_LAN_DNS_STATE,
+    apply_ssl_split_dns,
+    parse_openfortivpn_addresses_line,
+    parse_openfortivpn_interface_line,
+    recover_ssl_dns_leftovers,
+    resolve_ssl_vpn_interface,
+    restore_ssl_split_dns,
 )
 from fortigate_vpn_gui.helper.validation import parse_credentials_payload, parse_request_line
 from fortigate_vpn_gui.vpn.capabilities import (
@@ -154,6 +165,8 @@ class HelperService:
         swanctl_runner: SwanctlRunner | None = None,
         vici_wait: ViciWait | None = None,
         ike_port_probe: IkePortProbe | None = None,
+        ssl_dns_state_path: Path | None = None,
+        ssl_lan_dns_state_path: Path | None = None,
     ) -> None:
         self._factory = process_factory
         self._selector = selector if selector is not None else _default_selector
@@ -190,6 +203,14 @@ class HelperService:
         self._gateway_route: GatewayHostRoute | None = None
         self._teardown_lock = threading.Lock()
         self._ipsec_teardown_done = False
+        self._ssl_dns_state_path = ssl_dns_state_path or LIVE_SSL_DNS_STATE
+        self._ssl_lan_dns_state_path = ssl_lan_dns_state_path or LIVE_SSL_LAN_DNS_STATE
+        self._ssl_dns: SslDnsSettings | None = None
+        self._ssl_dns_servers: list[str] = []
+        self._ssl_vip: str | None = None
+        self._ssl_iface: str | None = None
+        self._ssl_dns_applied = False
+        self._ssl_dns_teardown_done = False
 
     def set_listener(self, listener: HelperListener | None) -> None:
         self._listener = listener
@@ -294,6 +315,12 @@ class HelperService:
         leftover = recover_owned_ipsec_leftovers()
         if leftover.has_owned_leftover:
             self._on_output("Found leftover application-owned IPsec state before connect.")
+        ssl_dns_leftover = recover_ssl_dns_leftovers(
+            vpn_state_path=self._ssl_dns_state_path,
+            lan_state_path=self._ssl_lan_dns_state_path,
+        )
+        if ssl_dns_leftover is not None:
+            self._on_output("Found leftover SSL DNS overlay before connect.")
         if request.backend == BACKEND_IPSEC:
             self._connect_ipsec(request, credentials)
             return
@@ -316,18 +343,27 @@ class HelperService:
                 "INVALID_EXECUTABLE",
                 "Refusing to execute a binary that is not an approved openfortivpn path.",
             )
+        split_dns = request.dns is not None and request.dns.is_split()
         argv = build_helper_argv(
             executable=capabilities.executable_path,
             gateway=request.gateway,
             port=request.port,
             auth_mode=request.auth_mode,
             trusted_certificate_fingerprint=request.trusted_certificate_fingerprint,
+            disable_peer_dns=split_dns,
         )
         self._cert_parser.reset()
         self._saml = request.auth_mode == "saml"
         self._emitted_cert_sha = None
         self._connected_emitted = False
         self._saml_url_emitted = False
+        with self._lock:
+            self._ssl_dns = request.dns if split_dns else None
+            self._ssl_dns_servers = []
+            self._ssl_vip = None
+            self._ssl_iface = None
+            self._ssl_dns_applied = False
+            self._ssl_dns_teardown_done = False
         with self._lock:
             self._argv = tuple(argv)
             self._capabilities = capabilities
@@ -499,6 +535,7 @@ class HelperService:
             process = self._process
             files = self._ipsec_files
         if process is None:
+            self._restore_ssl_dns()
             self._finalize_ipsec_teardown(files)
             stop_owned_leftover_charon()
             with self._lock:
@@ -548,6 +585,7 @@ class HelperService:
                 process.wait(timeout=2)
             except (TimeoutExpired, Exception):
                 pass
+        self._restore_ssl_dns()
         self._finalize_ipsec_teardown(files)
         stop_owned_leftover_charon()
 
@@ -562,6 +600,7 @@ class HelperService:
                 if overflow > 0:
                     del self._ipsec_startup_logs[:overflow]
         self._emit(HelperEvent(kind=HelperEventKind.LOG, line=redacted))
+        self._note_ssl_dns_line(redacted)
         self._note_ipsec_dns_line(redacted)
         cert = self._cert_parser.feed(line)
         if is_certificate_validation_failure(line) or cert is not None:
@@ -577,6 +616,8 @@ class HelperService:
                 )
         if classify_output(redacted) is OutputHint.CONNECTED and not self._connected_emitted:
             self._connected_emitted = True
+            if not self._apply_ssl_dns_or_fail():
+                return
             self._apply_ipsec_dns()
             self._emit(HelperEvent(kind=HelperEventKind.CONNECTED, line=redacted))
         if not self._saml:
@@ -632,6 +673,12 @@ class HelperService:
             self._ipsec_vip = None
             self._ipsec_dns_applied = False
             self._ipsec_split = None
+            self._ssl_dns = None
+            self._ssl_dns_servers = []
+            self._ssl_vip = None
+            self._ssl_iface = None
+            self._ssl_dns_applied = False
+        self._restore_ssl_dns()
         self._finalize_ipsec_teardown(files)
         stop_owned_leftover_charon()
         if should_fail:
@@ -773,6 +820,93 @@ class HelperService:
         for line in useful:
             self._on_output(line)
         return result
+
+    def _note_ssl_dns_line(self, line: str) -> None:
+        addresses = parse_openfortivpn_addresses_line(line)
+        iface = parse_openfortivpn_interface_line(line)
+        if addresses is None and iface is None:
+            return
+        with self._lock:
+            if addresses is not None:
+                for server in addresses.dns_servers:
+                    if server not in self._ssl_dns_servers:
+                        self._ssl_dns_servers.append(server)
+                if addresses.vip:
+                    self._ssl_vip = addresses.vip
+            if iface is not None:
+                self._ssl_iface = iface
+
+    def _apply_ssl_dns_or_fail(self) -> bool:
+        """Apply Split DNS after the tunnel is up. Fail closed on overlay errors."""
+        with self._lock:
+            settings = self._ssl_dns
+            if settings is None or not settings.is_split():
+                return True
+            if self._ssl_dns_applied:
+                return True
+            servers = tuple(self._ssl_dns_servers)
+            vip = self._ssl_vip
+            logged_iface = self._ssl_iface
+            vpn_state = self._ssl_dns_state_path
+            lan_state = self._ssl_lan_dns_state_path
+        interface = resolve_ssl_vpn_interface(logged_interface=logged_iface, vip=vip)
+        if not interface or not servers:
+            self._on_output(
+                "SSL Split DNS could not be applied: FortiGate DNS or VPN interface was missing."
+            )
+            self._fail_ssl_dns("VPN DNS servers or the VPN interface could not be determined.")
+            return False
+        result = apply_ssl_split_dns(
+            interface=interface,
+            servers=servers,
+            settings=settings,
+            vpn_state_path=vpn_state,
+            lan_state_path=lan_state,
+        )
+        if not result.applied:
+            self._on_output(f"SSL Split DNS could not be applied: {result.detail}")
+            self._fail_ssl_dns(result.detail)
+            return False
+        with self._lock:
+            self._ssl_dns_applied = True
+            self._ssl_iface = result.interface or interface
+        joined = ", ".join(result.servers)
+        skipped = ", ".join(result.skipped_servers) if result.skipped_servers else "(none)"
+        self._on_output(
+            f"applied VPN DNS {joined} on {result.interface} mode=split domains=~. "
+            f"skipped-unrouted={skipped}"
+        )
+        if result.lan_interface and settings.local_domains:
+            local = ", ".join(settings.local_domains)
+            self._on_output(f"applied local DNS domains {local} on {result.lan_interface}")
+        return True
+
+    def _fail_ssl_dns(self, detail: str) -> None:
+        """Drop the tunnel instead of leaking queries to the LAN resolver."""
+        self._emit(
+            HelperEvent(
+                kind=HelperEventKind.ERROR,
+                code="SSL_DNS_FAILED",
+                message=detail or "VPN DNS could not be applied.",
+            )
+        )
+        self.disconnect(wait=False)
+
+    def _restore_ssl_dns(self) -> None:
+        with self._teardown_lock:
+            if self._ssl_dns_teardown_done:
+                return
+            self._ssl_dns_teardown_done = True
+        result = restore_ssl_split_dns(
+            vpn_state_path=self._ssl_dns_state_path,
+            lan_state_path=self._ssl_lan_dns_state_path,
+        )
+        with self._lock:
+            self._ssl_dns_applied = False
+        if result is None:
+            return
+        status = "verified" if result.verified else "unverified"
+        self._on_output(f"SSL DNS cleanup {status}: {result.detail}")
 
     def _note_ipsec_dns_line(self, line: str) -> None:
         dns = parse_dns_server_line(line)

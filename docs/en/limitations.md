@@ -1,10 +1,11 @@
 # Known limitations
 
-v1.6.0 is feature-complete for the currently planned scope on the frozen
-v1.4.0 / v1.3.0 SSL and IPsec backends (tray, optional autostart, and optional
-auto-reconnect unchanged). The GUI does not self-update. Encrypted Backup
+v1.6.1 is a maintenance release on the frozen v1.4.0 / v1.3.0 SSL and IPsec
+backends (tray, optional autostart, and optional auto-reconnect unchanged).
+SSL Split DNS is opt-in per profile; existing profiles keep OpenFortiVPN
+Legacy DNS until enabled. The GUI does not self-update. Encrypted Backup
 covers profiles and saved IPsec secrets only; SSL passwords and SAML
-sessions are not persisted. The project is in maintenance mode.
+sessions are not persisted.
 
 - The GUI never runs as root. Privileged work goes through the helper only.
 - The helper and polkit policy must be installed for a real tunnel. Missing
@@ -50,7 +51,21 @@ sessions are not persisted. The project is in maintenance mode.
   Service / GNOME Keyring, keyed by profile id, in separate Secret Service
   names. If Secret Service is unavailable, each secret is entered at connect
   time. There is no plaintext fallback. `username_hint` is not a secret.
-- The GUI does not modify firewall rules, routes, or DNS itself.
+- The GUI does not modify firewall rules, routes, or DNS itself. The helper
+  may apply a temporary systemd-resolved overlay for IPsec and for opt-in
+  SSL Split DNS; it does not edit `/etc/resolv.conf`. Split DNS requires
+  systemd-resolved. FortiGate DNS servers that are not routed via the VPN
+  interface (including a public resolver such as 8.8.8.8) are skipped; if
+  none remain, the tunnel is disconnected instead of leaking queries. An
+  installed **1.6.0** helper lacks `ssl_resolved_dns`; Split DNS profiles
+  fail closed at connect until the helper is updated, while Legacy profiles
+  keep working.
+- Split DNS troubleshooting: `/etc/resolv.conf` must remain the systemd-resolved
+  stub (`127.0.0.53`). If Split DNS connect fails, the helper disconnects
+  rather than leaving a half-applied overlay; check helper capability
+  `ssl_resolved_dns`, that systemd-resolved is the stub resolver, and that at
+  least one FortiGate DNS address is routed via the PPP interface. Unchecking
+  Split DNS returns the profile to Legacy DNS without changing IPsec profiles.
 - Packages are never installed automatically by the GUI. Ubuntu 24.04
   installation uses the `fortigate-vpn-linux-gui` `.deb` or `apt` from the
   project repository. Update checks report GitHub Releases and local package

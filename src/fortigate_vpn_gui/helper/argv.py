@@ -34,6 +34,7 @@ def build_helper_argv(
     port: int,
     auth_mode: str,
     trusted_certificate_fingerprint: str | None = None,
+    disable_peer_dns: bool = False,
 ) -> list[str]:
     """Return a list argv. Raises if the executable or fingerprint is unsafe."""
     if not is_approved_openfortivpn_path(executable):
@@ -56,6 +57,7 @@ def build_helper_argv(
             port=port,
             saml=auth_mode == "saml",
             trusted_cert_sha256=fingerprint,
+            disable_peer_dns=disable_peer_dns,
         )
     except CommandConstructionError as exc:
         raise HelperProtocolError("INVALID_ARGV", str(exc)) from exc

@@ -15,13 +15,18 @@ from fortigate_vpn_gui.helper.protocol import (
     ALLOWED_AUTH_MODES,
     ALLOWED_BACKENDS,
     ALLOWED_CREDENTIAL_KEYS,
+    ALLOWED_DNS_KEYS,
     ALLOWED_OPERATIONS,
     ALLOWED_REQUEST_KEYS,
     BACKEND_IPSEC,
     BACKEND_OPENFORTIVPN,
+    CAPABILITY_SSL_RESOLVED_DNS,
     FORBIDDEN_REQUEST_KEYS,
+    SSL_DNS_MODE_LEGACY,
+    SSL_DNS_MODES,
     ConnectRequest,
     HelperProtocolError,
+    SslDnsSettings,
 )
 from fortigate_vpn_gui.vpn.ipsec.secrets import IpsecCredentials
 
@@ -29,6 +34,10 @@ _HOSTNAME_RE = re.compile(
     r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
     r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])$"
 )
+_DNS_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+_MAX_LOCAL_DNS_DOMAINS = 16
+_DNS_MSG = "SSL DNS settings are invalid."
+_DNS_DOMAIN_MSG = "Local DNS domain is not valid."
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 _SHELL_META = frozenset(";&|<>$`(){}!\\\"'\n\r\t,*?~#")
 _PORT_MSG = "Port must be an integer between 1 and 65535."
@@ -165,6 +174,7 @@ def parse_request_payload(payload: object) -> tuple[str, ConnectRequest | None]:
         ipsec_data = settings.to_json()
     elif ipsec_payload not in (None, {}):
         raise HelperProtocolError("INVALID_IPSEC", "IPsec settings are only valid for IPsec.")
+    dns_settings = parse_ssl_dns_payload(payload.get("dns"), backend=backend)
     request = ConnectRequest(
         gateway=validate_gateway(payload.get("gateway")),
         port=validate_port(payload.get("port")),
@@ -175,6 +185,7 @@ def parse_request_payload(payload: object) -> tuple[str, ConnectRequest | None]:
         request_id=ident,
         backend=backend,
         ipsec=ipsec_data,
+        dns=dns_settings,
     )
     return operation, request
 
@@ -218,6 +229,7 @@ def connect_request_from_fields(
     request_id: str | None = None,
     backend: object = BACKEND_OPENFORTIVPN,
     ipsec: object = None,
+    dns: object = None,
 ) -> ConnectRequest:
     """Validate GUI-side connect fields before they are sent to the helper."""
     if not isinstance(auth_mode, str) or auth_mode not in ALLOWED_AUTH_MODES:
@@ -233,6 +245,7 @@ def connect_request_from_fields(
         if not settings.is_supported():
             raise HelperProtocolError("UNSUPPORTED_IPSEC", settings.support_summary())
         ipsec_data = settings.to_json()
+    dns_settings = parse_ssl_dns_payload(dns, backend=backend)
     return ConnectRequest(
         gateway=validate_gateway(gateway),
         port=validate_port(port),
@@ -241,11 +254,82 @@ def connect_request_from_fields(
         request_id=request_id,
         backend=backend,
         ipsec=ipsec_data,
+        dns=dns_settings,
     )
+
+
+def parse_ssl_dns_payload(payload: object, *, backend: str) -> SslDnsSettings | None:
+    """Validate optional SSL ``dns`` object. Missing payload means legacy DNS."""
+    if payload in (None, {}):
+        return None
+    if backend != BACKEND_OPENFORTIVPN:
+        raise HelperProtocolError("INVALID_DNS", "SSL DNS settings are only valid for SSL VPN.")
+    if not isinstance(payload, dict):
+        raise HelperProtocolError("INVALID_DNS", _DNS_MSG)
+    extra = {str(key) for key in payload} - ALLOWED_DNS_KEYS
+    if extra:
+        raise HelperProtocolError("UNSUPPORTED_FIELD", "Request contains unsupported fields.")
+    mode = payload.get("mode", SSL_DNS_MODE_LEGACY)
+    if not isinstance(mode, str) or mode not in SSL_DNS_MODES:
+        raise HelperProtocolError("INVALID_DNS", _DNS_MSG)
+    domains = parse_local_dns_domains(payload.get("local_domains", ()))
+    if mode == SSL_DNS_MODE_LEGACY and not domains:
+        return None
+    return SslDnsSettings(mode=mode, local_domains=domains)
+
+
+def parse_local_dns_domains(value: object) -> tuple[str, ...]:
+    """Return validated local DNS domains. Empty input is allowed."""
+    if value in (None, "", ()):
+        return ()
+    if isinstance(value, str):
+        raw_items = _split_domain_text(value)
+    elif isinstance(value, (list, tuple)):
+        raw_items = [str(item) for item in value]
+    else:
+        raise HelperProtocolError("INVALID_DNS", _DNS_DOMAIN_MSG)
+    if len(raw_items) > _MAX_LOCAL_DNS_DOMAINS:
+        raise HelperProtocolError(
+            "INVALID_DNS",
+            f"At most {_MAX_LOCAL_DNS_DOMAINS} local DNS domains are allowed.",
+        )
+    seen: list[str] = []
+    for item in raw_items:
+        domain = normalize_dns_domain(item)
+        if domain is None:
+            raise HelperProtocolError("INVALID_DNS", _DNS_DOMAIN_MSG)
+        if domain not in seen:
+            seen.append(domain)
+    return tuple(seen)
+
+
+def normalize_dns_domain(value: object) -> str | None:
+    """Return a lowercase routing domain, or None if *value* is unsafe."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().strip(".").lower()
+    if not text or text in {".", "~", "~."} or len(text) > 253:
+        return None
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
+        return None
+    if any(char in _SHELL_META or char.isspace() for char in text):
+        return None
+    labels = text.split(".")
+    if not labels or any(not _DNS_LABEL_RE.fullmatch(label) for label in labels):
+        return None
+    return text
+
+
+def _split_domain_text(value: str) -> list[str]:
+    return [part for part in value.replace(",", " ").replace(";", " ").split() if part]
 
 
 def required_helper_capabilities_for_request(request: ConnectRequest) -> frozenset[str]:
     """Return helper capabilities required to execute *request*."""
+    if request.backend == BACKEND_OPENFORTIVPN:
+        if request.dns is not None and request.dns.is_split():
+            return frozenset({CAPABILITY_SSL_RESOLVED_DNS})
+        return frozenset()
     if request.backend != BACKEND_IPSEC or request.ipsec is None:
         return frozenset()
     return _parse_ipsec_settings(request.ipsec).required_helper_capabilities()

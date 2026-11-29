@@ -34,7 +34,9 @@ jest setuid.
 
 Argumenty to **lista** z `shell=False`. Brak hasła, ciasteczka i tokenu.
 `--trusted-cert` dodawane jest tylko z zwalidowanym SHA-256 jako osobny
-element argv. Pomocnik nie przyjmuje surowego polecenia ani dowolnej ścieżki
+element argv. Opt-in Split DNS SSL dodaje wyłącznie dozwolone flagi
+`--set-dns=0` i `--pppd-use-peerdns=0`. `--set-dns=1` i `--pppd-use-peerdns=1`
+są odrzucane. Pomocnik nie przyjmuje surowego polecenia ani dowolnej ścieżki
 wykonywalnej.
 
 Walidacja bramy, portu, odcisku i operacji jest po stronie GUI **oraz** w
@@ -83,7 +85,12 @@ automatycznie.
   dostępnej aktualizacji.
 - Klienci APT ufają osobnemu keyringowi z `signed-by=`. `apt-key add` nie jest
   używane. Prywatny klucz podpisu repozytorium nie jest w git.
-- GUI samo nie zmienia zapory, tras ani DNS.
+- GUI samo nie zmienia zapory, tras ani DNS. Pomocnik może nałożyć
+  tymczasowy overlay systemd-resolved dla IPsec i opt-in Split DNS SSL;
+  nigdy nie edytuje `/etc/resolv.conf`. Split DNS jest fail-closed: błąd
+  overlay rozłącza tunel zamiast wycieku zapytań do resolvera LAN. Serwery
+  DNS bez trasy przez VPN nie są instalowane na łączu PPP. GUI wysyła
+  addytywny obiekt `dns` tylko gdy helper ogłasza `ssl_resolved_dns`.
 - Brak sekretów w `profiles.json`. Opcjonalny zapis PSK/XAuth tylko przez
   Secret Service; bez zapisu jawnego.
 - Logi są tylko w pamięci; nie są zapisywane na dysk.

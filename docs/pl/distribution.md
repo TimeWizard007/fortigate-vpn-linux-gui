@@ -1,8 +1,8 @@
 # Instalacja, aktualizacje i repozytorium APT
 
-v1.6.0 zachowuje produkcyjne repozytorium APT wprowadzone w v1.5.0 i dodaje
-kontekst About świadomy APT. SSL VPN, IPsec, SAML i protokół pomocnika
-pozostają zamrożonym baseline v1.4.0 / v1.3.0.
+v1.6.1 zachowuje produkcyjne repozytorium APT wprowadzone w v1.5.0. SSL VPN,
+IPsec, SAML i protokół pomocnika pozostają zamrożonym baseline v1.4.0 /
+v1.3.0. Opt-in Split DNS SSL jest addytywny; Legacy DNS bez zmian.
 
 GUI nigdy nie pobiera ani nie instaluje pakietów i nigdy nie woła `sudo`,
 `pkexec`, `apt-get` ani `apt`, żeby się samo zaktualizować. About może pokazać
@@ -83,20 +83,24 @@ paczki nadal są publikowane:
 
 ```bash
 apt-cache madison fortigate-vpn-linux-gui
-sudo apt install fortigate-vpn-linux-gui=1.4.0-1
+sudo apt install fortigate-vpn-linux-gui=1.6.0-1
 ```
+
+Jeśli profil SSL ma nadal włączony Split DNS, pomocnik 1.6.0 nie ma
+`ssl_resolved_dns` i connect kończy się błędem. Przed obniżeniem wersji
+wróć na Legacy DNS. Profile IPsec pozostają bez zmian.
 
 Opcjonalnie `apt-mark hold`. Nie usuwaj historycznych zasobów GitHub Release;
 publisher APT odbudowuje `pool/` ze stabilnych plików `.deb`.
 
 ## Instalacja bezpośredniego `.deb` (alternatywa)
 
-Pobierz `fortigate-vpn-linux-gui_1.6.0-1_amd64.deb` z
+Pobierz `fortigate-vpn-linux-gui_1.6.1-1_amd64.deb` z
 [GitHub Releases](https://github.com/TimeWizard007/fortigate-vpn-linux-gui/releases)
 i zainstaluj:
 
 ```bash
-sudo apt install ./fortigate-vpn-linux-gui_1.6.0-1_amd64.deb
+sudo apt install ./fortigate-vpn-linux-gui_1.6.1-1_amd64.deb
 ```
 
 Późniejsza aktualizacja to nowszy pobrany `.deb` albo repozytorium APT powyżej.
@@ -145,7 +149,7 @@ aktualizacji systemowych.
 ## Procedura wydania (opiekun)
 
 1. Wersja aplikacji, `pyproject.toml`, changelog/control Debiana i
-   `scripts/build-deb.sh` muszą być zgodne (`1.6.0` / `1.6.0-1`).
+   `scripts/build-deb.sh` muszą być zgodne (`1.6.1` / `1.6.1-1`).
    `python scripts/check-version-consistency.py` musi przejść.
 2. Nie przesuwaj historycznych tagów. `v1.4.0` i `v1.5.0` są niezmienne.
 3. Po przeglądzie oznacz commit tagiem `vX.Y.Z`. Workflow **Release** buduje

@@ -13,7 +13,9 @@ from pathlib import Path
 from fortigate_vpn_gui.helper.validation import normalize_sha256_fingerprint
 
 OPENFORTIVPN_NAME = "openfortivpn"
-_ALLOWED_FLAGS = frozenset({"--saml-login", "--trusted-cert"})
+_SET_DNS_OFF = "--set-dns=0"
+_PPPD_PEERDNS_OFF = "--pppd-use-peerdns=0"
+_ALLOWED_FLAGS = frozenset({"--saml-login", "--trusted-cert", _SET_DNS_OFF, _PPPD_PEERDNS_OFF})
 _FORBIDDEN_FRAGMENTS = (
     "password",
     "passwd",
@@ -41,6 +43,7 @@ def build_openfortivpn_argv(
     port: int,
     saml: bool = False,
     trusted_cert_sha256: str | None = None,
+    disable_peer_dns: bool = False,
 ) -> list[str]:
     """Return ``[openfortivpn, gateway:port, optional flags...]`` as a list."""
     if not is_openfortivpn_executable(executable):
@@ -62,6 +65,8 @@ def build_openfortivpn_argv(
                 "trusted certificate fingerprint is not a SHA-256 hex digest"
             )
         argv.extend(["--trusted-cert", digest])
+    if disable_peer_dns:
+        argv.extend([_SET_DNS_OFF, _PPPD_PEERDNS_OFF])
     assert_argv_is_controlled(argv)
     return argv
 

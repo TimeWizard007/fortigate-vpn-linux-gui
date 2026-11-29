@@ -122,6 +122,18 @@ openfortivpn <gateway>:<port> --saml-login --trusted-cert <sha256>
 `--trusted-cert` is a separate argv item and is added only after the user
 pins a validated SHA-256 fingerprint. TLS validation is never disabled.
 
+SSL DNS is **Legacy** unless the profile enables Split DNS. Legacy leaves
+OpenFortiVPN's default DNS handling unchanged. Split DNS adds
+`--set-dns=0 --pppd-use-peerdns=0`, parses FortiGate DNS from openfortivpn
+logs, and applies a temporary `resolvectl` overlay on the detected PPP
+interface (`~.` catch-all). Profile-local domains are merged onto the LAN
+default-route link. The helper restores both overlays on disconnect, exit,
+error, and leftover recovery. It never edits `/etc/resolv.conf`. DNS servers
+that are not routed via the VPN interface are skipped; if none remain, the
+tunnel is disconnected instead of leaking queries. The GUI sends the additive
+`dns` object only when the helper advertises `ssl_resolved_dns`. IPsec DNS
+is unchanged.
+
 Candidate binaries for the helper, in order:
 
 ```text

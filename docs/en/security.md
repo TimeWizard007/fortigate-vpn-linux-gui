@@ -52,6 +52,15 @@ Pinned certificate:
 openfortivpn <gateway>:<port> [--saml-login] --trusted-cert <sha256>
 ```
 
+Opt-in SSL Split DNS:
+
+```text
+openfortivpn <gateway>:<port> [--saml-login] [--trusted-cert <sha256>] --set-dns=0 --pppd-use-peerdns=0
+```
+
+Only those allowlisted DNS flags are accepted. `--set-dns=1` and
+`--pppd-use-peerdns=1` are rejected.
+
 Arguments are a **list** with `shell=False`. No password, cookie, or token is
 passed on the command line. `--trusted-cert` is added only with a helper-
 validated SHA-256 digest as a separate argv item. The helper never accepts a
@@ -131,7 +140,13 @@ replaced automatically.
   available update.
 - APT clients trust a dedicated keyring with `signed-by=`. `apt-key add` is
   not used. The repository signing private key is not in git.
-- No direct firewall, route, or DNS changes by the GUI.
+- No direct firewall, route, or DNS changes by the GUI. The helper may apply
+  a temporary systemd-resolved overlay for IPsec and for opt-in SSL Split DNS;
+  it never edits `/etc/resolv.conf`. Split DNS is fail-closed: overlay failure
+  disconnects the tunnel instead of leaking queries to the LAN resolver.
+  DNS servers that are not routed via the VPN interface are not installed on
+  the PPP link. The GUI sends the additive `dns` object only when the helper
+  advertises `ssl_resolved_dns`.
 - No secrets in `profiles.json`. Optional IPsec PSK/XAuth storage uses Secret
   Service only; there is no plaintext fallback.
 - Logs are in memory only; they are not persisted to disk.

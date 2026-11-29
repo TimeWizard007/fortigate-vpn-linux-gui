@@ -341,6 +341,8 @@ def _parse_profile_record(record: object) -> BackupProfile:
             trusted_cert_sha256=record.get("trusted_cert_sha256"),
             vpn_type=vpn_type,
             ipsec=ipsec_value,
+            ssl_dns_mode=record.get("ssl_dns_mode", "legacy"),
+            ssl_local_dns_domains=record.get("ssl_local_dns_domains", ()),
         )
     except ProfileValidationError as exc:
         raise BackupFormatError("; ".join(exc.errors)) from exc

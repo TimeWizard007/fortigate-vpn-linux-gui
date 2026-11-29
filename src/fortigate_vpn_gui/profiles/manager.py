@@ -124,6 +124,8 @@ class ProfileManager:
         trusted_cert_sha256: object = None,
         vpn_type: object = "ssl",
         ipsec: object = None,
+        ssl_dns_mode: object = "legacy",
+        ssl_local_dns_domains: object = (),
     ) -> ConnectionProfile:
         profile = self._validated_profile(
             name=name,
@@ -135,6 +137,8 @@ class ProfileManager:
             trusted_cert_sha256=trusted_cert_sha256,
             vpn_type=vpn_type,
             ipsec=ipsec,
+            ssl_dns_mode=ssl_dns_mode,
+            ssl_local_dns_domains=ssl_local_dns_domains,
         )
         self._profiles.append(profile)
         self._persist_and_notify()
@@ -153,6 +157,8 @@ class ProfileManager:
         trusted_cert_sha256: object = _UNSET,
         vpn_type: object = _UNSET,
         ipsec: object = _UNSET,
+        ssl_dns_mode: object = _UNSET,
+        ssl_local_dns_domains: object = _UNSET,
     ) -> ConnectionProfile:
         existing = self.get(profile_id)
         if existing is None:
@@ -160,6 +166,12 @@ class ProfileManager:
         pin = existing.trusted_cert_sha256 if trusted_cert_sha256 is _UNSET else trusted_cert_sha256
         type_value = existing.vpn_type if vpn_type is _UNSET else vpn_type
         ipsec_value = existing.ipsec_payload() if ipsec is _UNSET else ipsec
+        dns_mode = existing.ssl_dns_mode if ssl_dns_mode is _UNSET else ssl_dns_mode
+        dns_domains = (
+            existing.ssl_local_dns_domains
+            if ssl_local_dns_domains is _UNSET
+            else ssl_local_dns_domains
+        )
         profile = self._validated_profile(
             profile_id=profile_id,
             name=name,
@@ -171,6 +183,8 @@ class ProfileManager:
             trusted_cert_sha256=pin,
             vpn_type=type_value,
             ipsec=ipsec_value,
+            ssl_dns_mode=dns_mode,
+            ssl_local_dns_domains=dns_domains,
             ignore_id=profile_id,
         )
         self._profiles = [profile if item.id == profile_id else item for item in self._profiles]
@@ -198,6 +212,8 @@ class ProfileManager:
             trusted_cert_sha256=existing.trusted_cert_sha256,
             vpn_type=existing.vpn_type,
             ipsec=existing.ipsec_payload(),
+            ssl_dns_mode=existing.ssl_dns_mode,
+            ssl_local_dns_domains=existing.ssl_local_dns_domains,
         )
 
     def export_profile(self, profile_id: str) -> dict[str, object]:
@@ -225,6 +241,8 @@ class ProfileManager:
             trusted_cert_sha256=fields["trusted_cert_sha256"],
             vpn_type=fields["vpn_type"],
             ipsec=fields["ipsec"],
+            ssl_dns_mode=fields.get("ssl_dns_mode", "legacy"),
+            ssl_local_dns_domains=fields.get("ssl_local_dns_domains", ()),
         )
 
     def set_default(self, profile_id: str) -> ConnectionProfile:
@@ -311,6 +329,8 @@ class ProfileManager:
         trusted_cert_sha256: object = None,
         vpn_type: object = "ssl",
         ipsec: object = None,
+        ssl_dns_mode: object = "legacy",
+        ssl_local_dns_domains: object = (),
         ignore_id: str | None = None,
     ) -> ConnectionProfile:
         errors: list[str] = []
@@ -328,6 +348,8 @@ class ProfileManager:
                 trusted_cert_sha256=trusted_cert_sha256,
                 vpn_type=vpn_type,
                 ipsec=ipsec,
+                ssl_dns_mode=ssl_dns_mode,
+                ssl_local_dns_domains=ssl_local_dns_domains,
             )
         except ProfileValidationError as exc:
             errors.extend(exc.errors)

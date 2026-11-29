@@ -83,6 +83,17 @@ Bez SSO: `openfortivpn <brama>:<port>`. SSO:
 `--trusted-cert <sha256>` jako osobny argument. Walidacja TLS nigdy nie jest
 wyłączana.
 
+DNS SSL jest **Legacy**, dopóki profil nie włączy Split DNS. Legacy zostawia
+obsługę DNS OpenFortiVPN bez zmian. Split DNS dodaje
+`--set-dns=0 --pppd-use-peerdns=0`, parsuje DNS FortiGate z logów i nakłada
+tymczasowy overlay `resolvectl` na wykrytym interfejsie PPP (`~.`). Domeny
+lokalne z profilu są dopisywane na łączu LAN z default-route. Pomocnik
+przywraca overlay przy disconnect, wyjściu, błędzie i leftover. Nie edytuje
+`/etc/resolv.conf`. Serwery DNS bez trasy przez VPN są pomijane; gdy nie
+zostanie żaden, tunel jest rozłączany zamiast wycieku zapytań. GUI wysyła
+addytywny obiekt `dns` tylko gdy helper ogłasza `ssl_resolved_dns`. DNS
+IPsec jest bez zmian.
+
 Kandydaci pomocnika, w kolejności:
 `/usr/libexec/fortigate-vpn-linux-gui/openfortivpn`,
 `/usr/local/bin/openfortivpn`, `/usr/bin/openfortivpn`.

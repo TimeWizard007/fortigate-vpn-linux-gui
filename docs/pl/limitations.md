@@ -1,10 +1,11 @@
 # Znane ograniczenia
 
-Wersja v1.6.0 jest kompletna dla obecnie zaplanowanego zakresu na
-zamrożonych backendach SSL i IPsec z v1.4.0 / v1.3.0 (zasobnik, opcjonalny
-autostart i opcjonalne ponawianie bez zmian). GUI samo się nie aktualizuje.
-Szyfrowany Backup obejmuje profile i zapisane sekrety IPsec; hasła SSL i
-sesje SAML nie są zapisywane. Projekt jest w trybie utrzymania.
+Wersja v1.6.1 to wydanie utrzymaniowe na zamrożonych backendach SSL i IPsec
+z v1.4.0 / v1.3.0 (zasobnik, opcjonalny autostart i opcjonalne ponawianie
+bez zmian). Split DNS SSL jest opt-in per profil; istniejące profile zostają
+przy Legacy DNS OpenFortiVPN do świadomego włączenia. GUI samo się nie
+aktualizuje. Szyfrowany Backup obejmuje profile i zapisane sekrety IPsec;
+hasła SSL i sesje SAML nie są zapisywane.
 
 - GUI nigdy nie działa jako root. Praca uprzywilejowana idzie tylko przez
   pomocnika.
@@ -53,7 +54,20 @@ sesje SAML nie są zapisywane. Projekt jest w trybie utrzymania.
   Gdy Secret Service jest niedostępny, sekret podaje się przy łączeniu.
   Brak zapisu jawnego. `username_hint` nie jest sekretem.
 - Hasła SSL, ciasteczka SAML i tokeny nie są przechowywane.
-- GUI samo nie zmienia zapory, tras ani DNS.
+- GUI samo nie zmienia zapory, tras ani DNS. Pomocnik może nałożyć
+  tymczasowy overlay systemd-resolved dla IPsec oraz dla opt-in Split DNS
+  SSL; nie edytuje `/etc/resolv.conf`. Split DNS wymaga systemd-resolved.
+  Serwery DNS FortiGate bez trasy przez interfejs VPN (w tym publiczny
+  resolver taki jak 8.8.8.8) są pomijane; gdy nie zostanie żaden, tunel
+  jest rozłączany zamiast wycieku zapytań. Zainstalowany pomocnik **1.6.0**
+  nie ma `ssl_resolved_dns`; profile Split DNS kończą connect błędem do
+  aktualizacji pomocnika, a profile Legacy działają bez zmian.
+- Diagnostyka Split DNS: `/etc/resolv.conf` musi pozostać stubem
+  systemd-resolved (`127.0.0.53`). Błąd nałożenia overlay rozłącza tunel
+  zamiast zostawiać stan częściowy; sprawdź capability `ssl_resolved_dns`,
+  że systemd-resolved jest stubem i że przynajmniej jeden DNS FortiGate ma
+  trasę przez PPP. Odznaczenie Split DNS wraca do Legacy bez zmian profili
+  IPsec.
 - GUI samo nie instaluje pakietów. Instalacja na Ubuntu 24.04 używa
   pakietu `.deb` `fortigate-vpn-linux-gui` albo `apt` z repozytorium
   projektu. Sprawdzenie aktualizacji pokazuje GitHub Releases i lokalny

@@ -1,8 +1,8 @@
 # Installation, updates, and APT repository
 
-v1.6.0 keeps the production APT repository introduced in v1.5.0 and adds
-APT-aware About context. SSL VPN, IPsec, SAML, and helper protocol behavior
-remain the frozen v1.4.0 / v1.3.0 baseline.
+v1.6.1 keeps the production APT repository introduced in v1.5.0. SSL VPN,
+IPsec, SAML, and helper protocol behavior remain the frozen v1.4.0 / v1.3.0
+baseline. Opt-in SSL Split DNS is additive; Legacy DNS is unchanged.
 
 The GUI never downloads or installs packages and never calls `sudo`, `pkexec`,
 `apt-get`, or `apt` to upgrade itself. About may show copyable commands such
@@ -82,8 +82,13 @@ those versions are still published:
 
 ```bash
 apt-cache madison fortigate-vpn-linux-gui
-sudo apt install fortigate-vpn-linux-gui=1.4.0-1
+sudo apt install fortigate-vpn-linux-gui=1.6.0-1
 ```
+
+If an SSL profile still has Split DNS enabled, a 1.6.0 helper lacks
+`ssl_resolved_dns` and that profile fails closed at connect. Switch the
+profile back to Legacy DNS before the downgrade. IPsec profiles are
+unaffected.
 
 Pinning or holding a version is optional (`apt-mark hold`). Do not delete
 published GitHub Release assets; the APT publisher rebuilds `pool/` from
@@ -91,12 +96,12 @@ stable GitHub Release `.deb` files.
 
 ## Direct `.deb` install (alternative)
 
-Download `fortigate-vpn-linux-gui_1.6.0-1_amd64.deb` from
+Download `fortigate-vpn-linux-gui_1.6.1-1_amd64.deb` from
 [GitHub Releases](https://github.com/TimeWizard007/fortigate-vpn-linux-gui/releases)
 and install:
 
 ```bash
-sudo apt install ./fortigate-vpn-linux-gui_1.6.0-1_amd64.deb
+sudo apt install ./fortigate-vpn-linux-gui_1.6.1-1_amd64.deb
 ```
 
 Upgrade later by installing a newer downloaded `.deb` the same way, or by
@@ -146,7 +151,7 @@ install system updates itself.
 ## Maintainer release procedure
 
 1. Keep application version, `pyproject.toml`, Debian changelog/control, and
-   `scripts/build-deb.sh` aligned (`1.6.0` / `1.6.0-1`).
+   `scripts/build-deb.sh` aligned (`1.6.1` / `1.6.1-1`).
    `python scripts/check-version-consistency.py` must pass.
 2. Do not move historical tags. `v1.4.0` and `v1.5.0` are immutable.
 3. After review, tag `vX.Y.Z` on the release commit. The **Release** workflow

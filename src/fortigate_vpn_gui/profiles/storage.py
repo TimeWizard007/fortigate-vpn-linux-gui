@@ -170,6 +170,8 @@ def _record_to_profile(record: dict[object, object]) -> ConnectionProfile | None
             trusted_cert_sha256=pin,
             vpn_type=cleaned.get("vpn_type", "ssl"),
             ipsec=cleaned.get("ipsec"),
+            ssl_dns_mode=cleaned.get("ssl_dns_mode", "legacy"),
+            ssl_local_dns_domains=cleaned.get("ssl_local_dns_domains", ()),
         )
     except ProfileValidationError:
         try:
@@ -184,6 +186,8 @@ def _record_to_profile(record: dict[object, object]) -> ConnectionProfile | None
                 trusted_cert_sha256=None,
                 vpn_type=cleaned.get("vpn_type", "ssl"),
                 ipsec=cleaned.get("ipsec"),
+                ssl_dns_mode=cleaned.get("ssl_dns_mode", "legacy"),
+                ssl_local_dns_domains=cleaned.get("ssl_local_dns_domains", ()),
             )
         except ProfileValidationError:
             return None

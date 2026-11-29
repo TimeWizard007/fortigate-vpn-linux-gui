@@ -262,8 +262,10 @@ def test_profile_editor_ipsec_type_shows_advanced_and_saves(
     assert advanced.isChecked() is False
     cert_box = dialog.findChild(QGroupBox, "profileCertBox")
     ssl_auth = dialog.findChild(QGroupBox, "profileSslAuthBox")
+    dns_box = dialog.findChild(QGroupBox, "profileSslDnsBox")
     assert cert_box is not None and cert_box.isHidden()
     assert ssl_auth is not None and ssl_auth.isHidden()
+    assert dns_box is not None and dns_box.isHidden()
 
 
 def test_profile_editor_ssl_hides_ipsec_and_shows_certificate_pin(
@@ -276,11 +278,36 @@ def test_profile_editor_ssl_hides_ipsec_and_shows_certificate_pin(
     cert_box = dialog.findChild(QGroupBox, "profileCertBox")
     saml = dialog.findChild(QRadioButton, "profileAuthSaml")
     assert ssl_auth is not None and not ssl_auth.isHidden()
+    dns_box = dialog.findChild(QGroupBox, "profileSslDnsBox")
+    split_dns = dialog.findChild(QCheckBox, "profileSslSplitDns")
+    assert dns_box is not None and not dns_box.isHidden()
+    assert split_dns is not None and split_dns.isChecked() is False
     assert ipsec_box is not None and ipsec_box.isHidden()
     assert advanced is not None and advanced.isHidden()
     assert cert_box is not None and not cert_box.isHidden()
     assert saml is not None and not saml.isHidden()
     assert "No certificate pinned" in dialog._cert_status.text()
+
+
+def test_profile_editor_saves_opt_in_ssl_split_dns(qapp, profile_manager: ProfileManager) -> None:
+    dialog = ProfileEditorDialog(profile_manager)
+    name_field = dialog.findChild(QLineEdit, "profileName")
+    gateway_field = dialog.findChild(QLineEdit, "profileGateway")
+    split_dns = dialog.findChild(QCheckBox, "profileSslSplitDns")
+    domains = dialog.findChild(QLineEdit, "profileSslLocalDnsDomains")
+    assert name_field is not None
+    assert gateway_field is not None
+    assert split_dns is not None
+    assert domains is not None
+    name_field.setText("Homelab SSL")
+    gateway_field.setText("vpn.example.com")
+    split_dns.setChecked(True)
+    domains.setText("lan.example")
+    assert dialog.submit() is True
+    created = profile_manager.list_profiles()[0]
+    assert created.is_ssl()
+    assert created.uses_ssl_split_dns() is True
+    assert created.ssl_local_dns_domains == ("lan.example",)
 
 
 def test_profile_editor_ipsec_hides_certificate_pin_and_saml(

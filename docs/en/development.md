@@ -32,11 +32,14 @@ install system packages automatically.
 ## Privileged helper (development)
 
 The GUI from this checkout expects helper **0.9.0** with advertised
-capabilities `ipsec_ikev1_psk_xauth` and `ipsec_ikev2_eap`. The packaged
-**1.6.0** helper is the same capability version. JSON-lines
+capabilities `ipsec_ikev1_psk_xauth`, `ipsec_ikev2_eap`, and
+`ssl_resolved_dns`. The packaged **1.6.1** helper is the same capability
+version token with the extra SSL DNS capability. JSON-lines
 `protocol_version` remains **1**; do not use `--version` alone to decide
-whether IKEv2 SSO can run. A leftover packaged **1.2.0** helper is **0.8.0**
-and only implements IKEv1 Aggressive + PSK + XAuth.
+whether IKEv2 SSO or SSL Split DNS can run. A leftover packaged **1.2.0**
+helper is **0.8.0** and only implements IKEv1 Aggressive + PSK + XAuth.
+An installed **1.6.0** helper is still **0.9.0** but lacks `ssl_resolved_dns`;
+SSL profiles stay on Legacy DNS until the helper is updated.
 
 `python -m fortigate_vpn_gui` always asks pkexec to start
 `/usr/libexec/fortigate-vpn-linux-gui/vpn-helper`. It never loads helper
@@ -63,8 +66,8 @@ Verify:
 ```
 
 Expect `helper_version` **0.9.0**, `protocol_version` **1**, and
-`ipsec_ikev2_eap` in `capabilities`. Then start the GUI from this
-checkout:
+`ipsec_ikev2_eap` plus `ssl_resolved_dns` in `capabilities`. Then start
+the GUI from this checkout:
 
 ```bash
 source .venv/bin/activate
@@ -105,8 +108,10 @@ ${XDG_CONFIG_HOME:-$HOME/.config}/fortigate-vpn-linux-gui/profiles.json
 Stored fields: `id`, `name`, `gateway`, `port`, `description`,
 `username_hint`, `use_sso`, optional `trusted_cert_sha256`, optional
 `vpn_type` (missing treated as SSL), optional nested `ipsec` settings without
-secrets, and document-level `default_profile_id`. Passwords, SAML tokens,
-cookies, IPsec PSKs, XAuth passwords, and other secrets are never written.
+secrets, optional SSL `ssl_dns_mode` (`legacy` default) and
+`ssl_local_dns_domains`, and document-level `default_profile_id`. Passwords,
+SAML tokens, cookies, IPsec PSKs, XAuth passwords, and other secrets are never
+written.
 Duplicate copies metadata and the certificate pin only; Secret Service
 entries are not copied.
 

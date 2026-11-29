@@ -12,9 +12,16 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 
-from fortigate_vpn_gui.helper.protocol import HelperProtocolError
+from fortigate_vpn_gui.helper.protocol import (
+    SSL_DNS_MODE_LEGACY,
+    SSL_DNS_MODE_SPLIT,
+    SSL_DNS_MODES,
+    HelperProtocolError,
+    SslDnsSettings,
+)
 from fortigate_vpn_gui.helper.validation import (
     normalize_sha256_fingerprint,
+    parse_local_dns_domains,
     validate_gateway,
 )
 from fortigate_vpn_gui.profiles.ipsec import (
@@ -90,6 +97,8 @@ STORED_FIELDS = (
     "use_sso",
     "trusted_cert_sha256",
     "vpn_type",
+    "ssl_dns_mode",
+    "ssl_local_dns_domains",
 )
 
 _MAX_NAME_LENGTH = 200
@@ -132,15 +141,20 @@ class ConnectionProfile:
     trusted_cert_sha256: str | None = None
     vpn_type: str = VPN_TYPE_SSL
     ipsec: IpsecSettings | None = None
+    ssl_dns_mode: str = SSL_DNS_MODE_LEGACY
+    ssl_local_dns_domains: tuple[str, ...] = ()
 
     def to_json(self) -> dict[str, object]:
         """Return the JSON-serialisable record. Secret keys are never included."""
         payload = {key: asdict(self)[key] for key in STORED_FIELDS}
+        payload["ssl_local_dns_domains"] = list(self.ssl_local_dns_domains)
         if not payload.get("trusted_cert_sha256"):
             payload["trusted_cert_sha256"] = None
         if self.is_ipsec():
             settings = self.ipsec or default_ipsec_settings()
             payload["ipsec"] = settings.to_json()
+            payload.pop("ssl_dns_mode", None)
+            payload.pop("ssl_local_dns_domains", None)
         return payload
 
     def is_ssl(self) -> bool:
@@ -205,6 +219,19 @@ class ConnectionProfile:
         settings = self.ipsec or default_ipsec_settings()
         return settings.to_json()
 
+    def uses_ssl_split_dns(self) -> bool:
+        """Return True when this SSL profile opted into systemd-resolved Split DNS."""
+        return self.is_ssl() and self.ssl_dns_mode == SSL_DNS_MODE_SPLIT
+
+    def ssl_dns_payload(self) -> dict[str, object] | None:
+        """Return the helper ``dns`` object, or None for Legacy DNS / IPsec."""
+        if not self.uses_ssl_split_dns():
+            return None
+        return SslDnsSettings(
+            mode=SSL_DNS_MODE_SPLIT,
+            local_domains=self.ssl_local_dns_domains,
+        ).to_json()
+
 
 def auth_mode_label(use_sso: bool) -> str:
     """Return the authentication label used in Profiles and Connection."""
@@ -260,6 +287,8 @@ def build_profile(
     trusted_cert_sha256: object = None,
     vpn_type: object = VPN_TYPE_SSL,
     ipsec: object = None,
+    ssl_dns_mode: object = SSL_DNS_MODE_LEGACY,
+    ssl_local_dns_domains: object = (),
 ) -> ConnectionProfile:
     """Validate and construct a profile. Raises ``ProfileValidationError``."""
     errors: list[str] = []
@@ -319,6 +348,16 @@ def build_profile(
     else:
         ipsec_settings = None
 
+    dns_mode = SSL_DNS_MODE_LEGACY
+    dns_domains: tuple[str, ...] = ()
+    if type_value == VPN_TYPE_SSL:
+        dns_mode, dns_domains = _parse_ssl_dns_fields(
+            ssl_dns_mode,
+            ssl_local_dns_domains,
+            errors,
+            field_errors,
+        )
+
     pin_value: str | None = None
     if trusted_cert_sha256 not in (None, ""):
         pin_value = normalize_sha256_fingerprint(trusted_cert_sha256)
@@ -351,6 +390,8 @@ def build_profile(
         trusted_cert_sha256=pin_value,
         vpn_type=type_value,
         ipsec=ipsec_settings if type_value == VPN_TYPE_IPSEC else None,
+        ssl_dns_mode=dns_mode if type_value == VPN_TYPE_SSL else SSL_DNS_MODE_LEGACY,
+        ssl_local_dns_domains=dns_domains if type_value == VPN_TYPE_SSL else (),
     )
 
 
@@ -453,3 +494,31 @@ def _as_bool(value: object) -> bool | None:
     if isinstance(value, bool):
         return value
     return None
+
+
+def _parse_ssl_dns_fields(
+    mode: object,
+    domains: object,
+    errors: list[str],
+    field_errors: dict[str, str],
+) -> tuple[str, tuple[str, ...]]:
+    selected = SSL_DNS_MODE_LEGACY if mode in (None, "") else mode
+    if not isinstance(selected, str) or selected not in SSL_DNS_MODES:
+        _add_error(
+            errors,
+            field_errors,
+            "ssl_dns_mode",
+            "SSL DNS mode must be legacy or split.",
+        )
+        selected = SSL_DNS_MODE_LEGACY
+    try:
+        parsed = parse_local_dns_domains(domains)
+    except HelperProtocolError:
+        _add_error(
+            errors,
+            field_errors,
+            "ssl_local_dns_domains",
+            "Enter valid local DNS domains, separated by commas or spaces.",
+        )
+        parsed = ()
+    return selected, parsed

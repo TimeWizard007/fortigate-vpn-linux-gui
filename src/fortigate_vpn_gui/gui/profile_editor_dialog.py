@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fortigate_vpn_gui.helper.protocol import SSL_DNS_MODE_LEGACY, SSL_DNS_MODE_SPLIT
 from fortigate_vpn_gui.helper.validation import format_sha256_fingerprint
 from fortigate_vpn_gui.profiles.ipsec import (
     ADDR_MODECONFIG,
@@ -410,6 +411,25 @@ class ProfileEditorDialog(QDialog):
         self._ssl_auth_layout.addWidget(self._saml_radio)
         self._ssl_auth_layout.addWidget(self._password_radio)
 
+        self._ssl_split_dns = QCheckBox("Split DNS (systemd-resolved)")
+        self._ssl_split_dns.setObjectName("profileSslSplitDns")
+        self._ssl_split_dns.setChecked(False)
+        self._ssl_local_domains = QLineEdit()
+        self._ssl_local_domains.setObjectName("profileSslLocalDnsDomains")
+        self._ssl_local_domains.setPlaceholderText("lan.example")
+        self._ssl_dns_note = QLabel(
+            "Off keeps current OpenFortiVPN DNS (Legacy). On uses helper-owned "
+            "Split DNS: local domains stay on LAN DNS, other names use VPN DNS."
+        )
+        self._ssl_dns_note.setObjectName("profileSslDnsNote")
+        self._ssl_dns_note.setWordWrap(True)
+        self._ssl_split_dns.toggled.connect(self._sync_ssl_dns_fields)
+        self._ssl_dns_box = self._section("DNS", "profileSslDnsBox")
+        ssl_dns_form = self._compact_form(self._ssl_dns_box)
+        ssl_dns_form.addRow(self._ssl_split_dns)
+        ssl_dns_form.addRow("Local DNS domains:", self._ssl_local_domains)
+        ssl_dns_form.addRow(self._ssl_dns_note)
+
         self._ipsec_box = self._section("Authentication", "profileIpsecBox")
         self._ipsec_layout = QVBoxLayout(self._ipsec_box)
         self._ipsec_layout.setContentsMargins(10, 8, 10, 8)
@@ -501,6 +521,9 @@ class ProfileEditorDialog(QDialog):
             self._vpn_type.blockSignals(False)
             if profile.is_ipsec():
                 self._apply_ipsec(profile.ipsec or default_ipsec_settings())
+            else:
+                self._ssl_split_dns.setChecked(profile.uses_ssl_split_dns())
+                self._ssl_local_domains.setText(" ".join(profile.ssl_local_dns_domains))
             self._refresh_cert_status(profile.trusted_cert_sha256)
         else:
             self._refresh_cert_status(None)
@@ -513,6 +536,7 @@ class ProfileEditorDialog(QDialog):
         content_layout.setSpacing(8)
         content_layout.addWidget(self._basic_box)
         content_layout.addWidget(self._ssl_auth_box)
+        content_layout.addWidget(self._ssl_dns_box)
         content_layout.addWidget(self._ipsec_box)
         content_layout.addWidget(self._cert_box)
         content_layout.addWidget(self._ipsec_advanced)
@@ -586,6 +610,12 @@ class ProfileEditorDialog(QDialog):
             "use_sso": (self._is_saml_user_auth() if ipsec else self._saml_radio.isChecked()),
             "vpn_type": VPN_TYPE_IPSEC if ipsec else VPN_TYPE_SSL,
             "ipsec": self._ipsec_values(),
+            "ssl_dns_mode": (
+                SSL_DNS_MODE_LEGACY
+                if ipsec or not self._ssl_split_dns.isChecked()
+                else SSL_DNS_MODE_SPLIT
+            ),
+            "ssl_local_dns_domains": (() if ipsec else self._ssl_local_domains.text()),
         }
         if self._existing is not None:
             values["trusted_cert_sha256"] = (
@@ -676,6 +706,8 @@ class ProfileEditorDialog(QDialog):
     def _sync_vpn_type(self) -> None:
         ipsec = self._is_ipsec_family()
         self._ssl_auth_box.setVisible(not ipsec)
+        self._ssl_dns_box.setVisible(not ipsec)
+        self._sync_ssl_dns_fields()
         self._ipsec_box.setVisible(ipsec)
         self._ipsec_advanced.setVisible(ipsec)
         self._cert_box.setVisible(not ipsec)
@@ -698,6 +730,10 @@ class ProfileEditorDialog(QDialog):
         self._sync_psk_reveal_button()
         self._sync_auth_fields()
         self._sync_ipsec_auth_ui()
+
+    def _sync_ssl_dns_fields(self) -> None:
+        enabled = self._ssl_split_dns.isChecked() and not self._is_ipsec_family()
+        self._ssl_local_domains.setEnabled(enabled)
 
     def _is_saml_user_auth(self) -> bool:
         family = self._family()

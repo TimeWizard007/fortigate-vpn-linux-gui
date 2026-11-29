@@ -112,6 +112,13 @@ Dates are not committed. Order may change as design work proceeds.
 - Application 1.6.0; helper capability version remains 0.9.0; `protocol_version` 1; Debian package 1.6.0-1
 - Frozen v1.4.0 / v1.3.0 VPN protocol backend (no protocol research in this release)
 
+## v1.6.1 — SSL Split DNS (production blocker)
+
+- Opt-in SSL VPN Split DNS via systemd-resolved; existing profiles stay on Legacy DNS
+- Helper capability `ssl_resolved_dns`; `protocol_version` remains 1; helper 0.9.0
+- Application 1.6.1; Debian package 1.6.1-1
+- IPsec DNS and routing unchanged
+
 ## Later (maintenance; not claimed as new features)
 
 - IKEv1 Main Mode, certificate authentication, manual-address IPsec

@@ -79,6 +79,7 @@ def test_current_hello_advertises_ikev2_eap_and_keeps_protocol_1() -> None:
     assert payload["protocol_version"] == PROTOCOL_VERSION == 1
     assert CAPABILITY_IPSEC_IKEV1_PSK_XAUTH in payload["capabilities"]
     assert CAPABILITY_IPSEC_IKEV2_EAP in payload["capabilities"]
+    assert "ssl_resolved_dns" in payload["capabilities"]
     for secret in ("password", "tokenid", "username", "cookie"):
         assert secret not in payload
         assert secret not in line

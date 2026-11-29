@@ -45,7 +45,7 @@ PopenFactory = Callable[..., subprocess.Popen[str]]
 _DENIED = "Authorization for privileged VPN access was denied."
 _VERSION_MISMATCH = "Privileged helper version does not match the GUI."
 _CAPABILITY_MISMATCH = (
-    "The installed privileged helper does not support this IPsec combination. "
+    "The installed privileged helper does not support this connection. "
     "From this checkout run: sudo ./scripts/install-dev-helper.sh"
 )
 _STARTUP_FAILED = "The privileged VPN helper failed to start."
@@ -188,6 +188,7 @@ class InProcessHelperClient:
             request_id=request.request_id,
             backend=request.backend,
             ipsec=request.ipsec,
+            dns=None if request.dns is None else request.dns.to_json(),
         )
         _ensure_ipsec_capabilities(probe, validated)
         self._listener = listener
@@ -314,6 +315,7 @@ class PolkitHelperClient:
             request_id=request.request_id,
             backend=request.backend,
             ipsec=request.ipsec,
+            dns=None if request.dns is None else request.dns.to_json(),
         )
         _ensure_ipsec_capabilities(probe, validated)
         self._listener = listener
@@ -329,6 +331,8 @@ class PolkitHelperClient:
         }
         if validated.ipsec is not None:
             payload["ipsec"] = validated.ipsec
+        if validated.dns is not None and validated.dns.is_split():
+            payload["dns"] = validated.dns.to_json()
         self._send(payload)
         if credentials is not None:
             self._send(

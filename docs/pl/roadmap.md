@@ -108,6 +108,13 @@ Daty nie są zobowiązaniem. Kolejność może się zmieniać.
 - Aplikacja 1.6.0; wersja możliwości pomocnika nadal 0.9.0; `protocol_version` 1; paczka Debian 1.6.0-1
 - Zamrożony backend protokołu v1.4.0 / v1.3.0 (ten release nie jest badaniami protokołu)
 
+## v1.6.1 — Split DNS SSL (bloker produkcyjny)
+
+- Opt-in Split DNS SSL przez systemd-resolved; istniejące profile zostają na Legacy DNS
+- Capability pomocnika `ssl_resolved_dns`; `protocol_version` pozostaje 1; pomocnik 0.9.0
+- Aplikacja 1.6.1; paczka Debian 1.6.1-1
+- DNS i routing IPsec bez zmian
+
 ## Później (utrzymanie; nie deklarowane jako nowe funkcje)
 
 - IKEv1 Main Mode, uwierzytelnianie certyfikatem, adresacja ręczna IPsec
