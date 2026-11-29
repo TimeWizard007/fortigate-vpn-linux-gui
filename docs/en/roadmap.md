@@ -118,6 +118,14 @@ Dates are not committed. Order may change as design work proceeds.
 - Helper capability `ssl_resolved_dns`; `protocol_version` remains 1; helper 0.9.0
 - Application 1.6.1; Debian package 1.6.1-1
 - IPsec DNS and routing unchanged
+- Tagged; GitHub Release package was not published (`ubuntu-latest` → Ubuntu 26.04)
+
+## v1.6.2 — CI/CD Ubuntu 24.04 pin
+
+- Pin GitHub Actions CI, Release, and APT publish to `ubuntu-24.04`
+- Publishes the frozen v1.6.1 Split DNS feature set as Debian 1.6.2-1
+- Application 1.6.2; helper 0.9.0; `protocol_version` 1
+- No VPN protocol changes versus tagged v1.6.1
 
 ## Later (maintenance; not claimed as new features)
 

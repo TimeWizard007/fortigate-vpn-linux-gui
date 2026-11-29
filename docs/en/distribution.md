@@ -1,8 +1,10 @@
 # Installation, updates, and APT repository
 
-v1.6.1 keeps the production APT repository introduced in v1.5.0. SSL VPN,
+v1.6.2 keeps the production APT repository introduced in v1.5.0. SSL VPN,
 IPsec, SAML, and helper protocol behavior remain the frozen v1.4.0 / v1.3.0
-baseline. Opt-in SSL Split DNS is additive; Legacy DNS is unchanged.
+baseline. Opt-in SSL Split DNS from tagged v1.6.1 is additive; Legacy DNS
+is unchanged. GitHub Actions CI, Release, and APT publish run on
+`ubuntu-24.04` (not `ubuntu-latest`).
 
 The GUI never downloads or installs packages and never calls `sudo`, `pkexec`,
 `apt-get`, or `apt` to upgrade itself. About may show copyable commands such
@@ -96,12 +98,12 @@ stable GitHub Release `.deb` files.
 
 ## Direct `.deb` install (alternative)
 
-Download `fortigate-vpn-linux-gui_1.6.1-1_amd64.deb` from
+Download `fortigate-vpn-linux-gui_1.6.2-1_amd64.deb` from
 [GitHub Releases](https://github.com/TimeWizard007/fortigate-vpn-linux-gui/releases)
 and install:
 
 ```bash
-sudo apt install ./fortigate-vpn-linux-gui_1.6.1-1_amd64.deb
+sudo apt install ./fortigate-vpn-linux-gui_1.6.2-1_amd64.deb
 ```
 
 Upgrade later by installing a newer downloaded `.deb` the same way, or by
@@ -151,7 +153,7 @@ install system updates itself.
 ## Maintainer release procedure
 
 1. Keep application version, `pyproject.toml`, Debian changelog/control, and
-   `scripts/build-deb.sh` aligned (`1.6.1` / `1.6.1-1`).
+   `scripts/build-deb.sh` aligned (`1.6.2` / `1.6.2-1`).
    `python scripts/check-version-consistency.py` must pass.
 2. Do not move historical tags. `v1.4.0` and `v1.5.0` are immutable.
 3. After review, tag `vX.Y.Z` on the release commit. The **Release** workflow

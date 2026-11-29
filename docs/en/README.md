@@ -7,10 +7,11 @@ FortiGate SSL VPN on Linux.
 Fortinet, FortiGate, and FortiClient are trademarks of their respective
 owner(s).
 
-v1.6.1 is the Ubuntu 24.04 (amd64) target. The packaged helper is **0.9.0**
+v1.6.2 is the Ubuntu 24.04 (amd64) target. The packaged helper is **0.9.0**
 (`protocol_version` remains 1) with capability `ssl_resolved_dns`. VPN
 protocol behavior is the frozen v1.3.0 backend (live-proven in v1.4.0).
-v1.6.1 adds opt-in SSL Split DNS. `sudo ./scripts/install-dev-helper.sh`
+v1.6.2 publishes opt-in SSL Split DNS from tagged v1.6.1 after pinning
+GitHub Actions to Ubuntu 24.04. `sudo ./scripts/install-dev-helper.sh`
 is only needed when testing unreleased helper changes from this checkout.
 
 | Topic | Document |

@@ -7,9 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-11-29
+
+Application **1.6.2**, Debian **1.6.2-1**. CI/CD maintenance release.
+
+v1.6.1 tagged SSL Split DNS, but GitHub Actions `ubuntu-latest` had moved to
+Ubuntu 26.04. The Release workflow failed (`python3.12` apt package missing)
+and the Debian package was not published. v1.6.2 pins CI, Release, and APT
+publish to **ubuntu-24.04** (the supported package platform) and publishes
+the frozen v1.6.1 feature set. Helper capability version remains **0.9.0**;
+JSON-lines `protocol_version` remains **1**. VPN behaviour is unchanged.
+
+### Fixed
+
+- GitHub Actions runners no longer follow `ubuntu-latest`; CI, Release, and
+  APT publish use `ubuntu-24.04`
+
+### Changed
+
+- Application version is 1.6.2; helper capability version remains 0.9.0; JSON-lines `protocol_version` remains 1; Debian package is 1.6.2-1
+- No SSL Split DNS, IPsec, SAML, TLS, or polkit changes versus tagged v1.6.1
+
 ## [1.6.1] - 2026-11-29
 
 Application **1.6.1**, Debian **1.6.1-1**. Production blocker: SSL VPN Split DNS.
+Tagged. The GitHub Release package was **not published** after `ubuntu-latest`
+moved to Ubuntu 26.04. Use **1.6.2-1** for the packaged build.
 
 Existing SSL profiles keep OpenFortiVPN Legacy DNS until Split DNS is enabled
 on the profile. Helper capability version remains **0.9.0**; JSON-lines
@@ -500,7 +523,8 @@ Application **1.5.0**, Debian **1.5.0-1**. Tagged, published, and production-ver
 - Clear missing-dependency dialog with a copyable Ubuntu install command.
 - Documentation of Ubuntu runtime prerequisites (`python3.x-venv`, `libxcb-cursor0`).
 
-[Unreleased]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/TimeWizard007/fortigate-vpn-linux-gui/compare/v1.4.0...v1.5.0

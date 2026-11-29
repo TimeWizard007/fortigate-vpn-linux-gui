@@ -33,7 +33,7 @@ install system packages automatically.
 
 The GUI from this checkout expects helper **0.9.0** with advertised
 capabilities `ipsec_ikev1_psk_xauth`, `ipsec_ikev2_eap`, and
-`ssl_resolved_dns`. The packaged **1.6.1** helper is the same capability
+`ssl_resolved_dns`. The packaged **1.6.2** helper is the same capability
 version token with the extra SSL DNS capability. JSON-lines
 `protocol_version` remains **1**; do not use `--version` alone to decide
 whether IKEv2 SSO or SSL Split DNS can run. A leftover packaged **1.2.0**

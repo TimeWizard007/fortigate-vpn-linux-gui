@@ -1,11 +1,12 @@
 # Known limitations
 
-v1.6.1 is a maintenance release on the frozen v1.4.0 / v1.3.0 SSL and IPsec
-backends (tray, optional autostart, and optional auto-reconnect unchanged).
-SSL Split DNS is opt-in per profile; existing profiles keep OpenFortiVPN
-Legacy DNS until enabled. The GUI does not self-update. Encrypted Backup
-covers profiles and saved IPsec secrets only; SSL passwords and SAML
-sessions are not persisted.
+v1.6.2 is a CI/CD maintenance release on the frozen v1.4.0 / v1.3.0 SSL and
+IPsec backends (tray, optional autostart, and optional auto-reconnect
+unchanged). It publishes the tagged v1.6.1 Split DNS feature set after
+GitHub Actions was pinned to Ubuntu 24.04. SSL Split DNS is opt-in per
+profile; existing profiles keep OpenFortiVPN Legacy DNS until enabled. The
+GUI does not self-update. Encrypted Backup covers profiles and saved IPsec
+secrets only; SSL passwords and SAML sessions are not persisted.
 
 - The GUI never runs as root. Privileged work goes through the helper only.
 - The helper and polkit policy must be installed for a real tunnel. Missing

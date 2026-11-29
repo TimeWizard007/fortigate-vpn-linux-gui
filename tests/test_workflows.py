@@ -22,6 +22,15 @@ def _on_block(text: str) -> str:
     return text[start:jobs]
 
 
+def test_workflows_pin_ubuntu_24_04() -> None:
+    for name in ("ci.yml", "release.yml", "apt-publish.yml"):
+        text = (WORKFLOWS / name).read_text(encoding="utf-8")
+        assert "ubuntu-latest" not in text
+        assert "runs-on: ubuntu-24.04" in text
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    assert 'python-version: ["3.10", "3.12"]' in ci
+
+
 def test_ci_stays_on_python_3_10_and_3_12() -> None:
     text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     assert "3.10" in text

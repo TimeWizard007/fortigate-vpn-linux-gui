@@ -9,7 +9,7 @@ and polkit action `com.fortigate-vpn-linux-gui.manage-vpn`. That action uses
 local desktop user can start the helper without an administrator password.
 The helper still runs as root and performs privileged networking. Package
 install and upgrade still require administrator privileges. Packaged
-**1.6.1** ships helper **0.9.0** (`protocol_version` remains 1) including
+**1.6.2** ships helper **0.9.0** (`protocol_version` remains 1) including
 IKEv2 SAML/SSO, opt-in SSL Split DNS (`ssl_resolved_dns`), and the
 application-owned FortiClient Vendor ID plugin used only by the private
 IKEv2 SSO charon. The VPN protocol behavior is the frozen v1.3.0 backend
@@ -24,7 +24,7 @@ From a clean checkout:
 ./scripts/build-deb.sh
 ```
 
-The script writes `dist/fortigate-vpn-linux-gui_1.6.1-1_amd64.deb` and prints
+The script writes `dist/fortigate-vpn-linux-gui_1.6.2-1_amd64.deb` and prints
 its path and SHA-256. It does not install the package, publish anything, or
 modify user configuration. Tag workflow `.github/workflows/release.yml` runs
 this same script. Do not duplicate packaging logic in YAML.
@@ -46,7 +46,7 @@ install and is not a user venv. A clean `.deb` install does not require
 ## Install
 
 ```bash
-sudo apt install ./dist/fortigate-vpn-linux-gui_1.6.1-1_amd64.deb
+sudo apt install ./dist/fortigate-vpn-linux-gui_1.6.2-1_amd64.deb
 ```
 
 The production APT repository (GitHub Pages, binary public keyring,

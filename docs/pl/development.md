@@ -18,7 +18,7 @@ instaluje pakietów sama.
 
 GUI z tego checkoutu oczekuje pomocnika **0.9.0** z capabilities
 `ipsec_ikev1_psk_xauth`, `ipsec_ikev2_eap` oraz `ssl_resolved_dns`.
-Paczka **1.6.1** ma ten sam token możliwości z dodatkowym Split DNS SSL.
+Paczka **1.6.2** ma ten sam token możliwości z dodatkowym Split DNS SSL.
 `protocol_version` nadal wynosi **1**. Starszy pomocnik **1.2.0** to
 **0.8.0** (tylko IKEv1 PSK+XAuth). Zainstalowany pomocnik **1.6.0** to
 nadal **0.9.0**, ale bez `ssl_resolved_dns`; profile SSL zostają na Legacy

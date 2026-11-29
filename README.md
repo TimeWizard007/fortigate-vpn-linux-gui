@@ -13,9 +13,9 @@ their respective owner(s).
 Primary release target: **Ubuntu 24.04 LTS, amd64**. Other Debian-family
 distributions are untested.
 
-The current version is **1.6.1**. Helper capability version is **0.9.0**
+The current version is **1.6.2**. Helper capability version is **0.9.0**
 (`protocol_version` remains **1**). The VPN protocol behavior is the frozen
-v1.3.0 backend (same as live-proven v1.4.0). v1.6.1 adds opt-in SSL Split DNS on top of v1.6.0. v1.6.0 was feature-complete for
+v1.3.0 backend (same as live-proven v1.4.0). v1.6.2 publishes opt-in SSL Split DNS from tagged v1.6.1 after pinning GitHub Actions to Ubuntu 24.04. v1.6.0 was feature-complete for
 the currently planned scope: encrypted Backup/Restore, APT-aware update
 status, and desktop polish. The project is in maintenance mode (bug fixes,
 security, compatibility, packaging, and documentation).
@@ -50,7 +50,7 @@ Full install, update, trust, and rollback notes:
 ### A. Direct `.deb` from GitHub Releases
 
 ```bash
-sudo apt install ./fortigate-vpn-linux-gui_1.6.1-1_amd64.deb
+sudo apt install ./fortigate-vpn-linux-gui_1.6.2-1_amd64.deb
 ```
 
 `apt` resolves runtime libraries, `pkexec`, `ppp`, `iproute2`, and the
@@ -157,7 +157,7 @@ prepend FortiGate nameservers onto the systemd-resolved stub file.
 
 **Split DNS** is opt-in: Profiles → Edit the SSL profile → **Split DNS
 (systemd-resolved)**. It needs systemd-resolved and helper capability
-`ssl_resolved_dns` (packaged 1.6.1). The helper starts OpenFortiVPN with
+`ssl_resolved_dns` (packaged 1.6.2). The helper starts OpenFortiVPN with
 `--set-dns=0 --pppd-use-peerdns=0` and applies a temporary `resolvectl`
 overlay on the detected PPP link (`~.` catch-all). Optional **Local DNS
 domains** stay on the LAN resolver. The helper never edits `/etc/resolv.conf`.

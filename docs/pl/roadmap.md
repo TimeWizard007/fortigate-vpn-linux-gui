@@ -114,6 +114,14 @@ Daty nie są zobowiązaniem. Kolejność może się zmieniać.
 - Capability pomocnika `ssl_resolved_dns`; `protocol_version` pozostaje 1; pomocnik 0.9.0
 - Aplikacja 1.6.1; paczka Debian 1.6.1-1
 - DNS i routing IPsec bez zmian
+- Otagowane; paczka GitHub Release nie została opublikowana (`ubuntu-latest` → Ubuntu 26.04)
+
+## v1.6.2 — pin CI/CD Ubuntu 24.04
+
+- Przypięcie GitHub Actions CI, Release i publikacji APT do `ubuntu-24.04`
+- Publikacja zamrożonego zestawu Split DNS z v1.6.1 jako Debian 1.6.2-1
+- Aplikacja 1.6.2; pomocnik 0.9.0; `protocol_version` 1
+- Brak zmian protokołu VPN względem otagowanego v1.6.1
 
 ## Później (utrzymanie; nie deklarowane jako nowe funkcje)
 

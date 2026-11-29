@@ -7,7 +7,7 @@ endorsed by, or sponsored by Fortinet.
 
 ## Development status
 
-v1.6.1 is the packaged Ubuntu 24.04 target. SSL Split DNS is opt-in per
+v1.6.2 is the packaged Ubuntu 24.04 target. SSL Split DNS is opt-in per
 profile. The project is in maintenance mode. The GUI must never
 run as root and must never call `sudo`. Privileged VPN work belongs only in
 the project helper. Autostart must stay user-level. Reconnect must not

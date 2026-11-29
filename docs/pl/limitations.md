@@ -1,11 +1,13 @@
 # Znane ograniczenia
 
-Wersja v1.6.1 to wydanie utrzymaniowe na zamrożonych backendach SSL i IPsec
-z v1.4.0 / v1.3.0 (zasobnik, opcjonalny autostart i opcjonalne ponawianie
-bez zmian). Split DNS SSL jest opt-in per profil; istniejące profile zostają
-przy Legacy DNS OpenFortiVPN do świadomego włączenia. GUI samo się nie
-aktualizuje. Szyfrowany Backup obejmuje profile i zapisane sekrety IPsec;
-hasła SSL i sesje SAML nie są zapisywane.
+Wersja v1.6.2 to wydanie utrzymaniowe CI/CD na zamrożonych backendach SSL i
+IPsec z v1.4.0 / v1.3.0 (zasobnik, opcjonalny autostart i opcjonalne
+ponawianie bez zmian). Publikuje zestaw Split DNS z otagowanego v1.6.1 po
+przypięciu GitHub Actions do Ubuntu 24.04. Split DNS SSL jest opt-in per
+profil; istniejące profile zostają przy Legacy DNS OpenFortiVPN do
+świadomego włączenia. GUI samo się nie aktualizuje. Szyfrowany Backup
+obejmuje profile i zapisane sekrety IPsec; hasła SSL i sesje SAML nie są
+zapisywane.
 
 - GUI nigdy nie działa jako root. Praca uprzywilejowana idzie tylko przez
   pomocnika.
